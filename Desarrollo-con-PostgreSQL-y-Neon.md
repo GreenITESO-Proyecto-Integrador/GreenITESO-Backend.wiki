@@ -1,6 +1,6 @@
 # Desarrollo con PostgreSQL y Neon
 
-Estado al 2026-09-11: implementación local en [PR29](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/29), fusionada en `dev`. Los comandos siguientes corresponden a `dev`. El esquema de dominio está separado en [PR31, borrador](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/31).
+Estado al 2026-09-11: implementación local en [PR29](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/29), fusionada en `dev`. Los comandos siguientes corresponden a `dev`. El núcleo del esquema aprobado ([PR31](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/31)) y el smoke check de solo lectura ([PR32](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/32)) también están fusionados en `dev`.
 
 ## Primera vez
 
@@ -21,7 +21,7 @@ make migrate
 make test
 ```
 
-Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o binario `docker-compose`), Git y Make. Cambia APP_PORT/POSTGRES_PORT en `.env` si esos puertos están ocupados. El scaffold de PR29 aún no incluye el modelo de negocio, login ni catálogo; no interpretar el servidor base como producto completo.
+Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o binario `docker-compose`), Git y Make. Cambia APP_PORT/POSTGRES_PORT en `.env` si esos puertos están ocupados. `dev` incluye las tablas del núcleo de dominio. Aún faltan los servicios de negocio y login; el catálogo de demostración permanece en PR33 como borrador local. No interpretar el servidor base como producto completo.
 
 [Guía completa, comandos y solución de problemas](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-development.md).
 
@@ -46,3 +46,9 @@ Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o bin
 CI valida modelos/migraciones y pruebas contra PostgreSQL18. El [pipeline propuesto en PR30](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/30) construye en dev y promueve el mismo digest a staging/production. Un Cloud Run Job aplica las migraciones antes de actualizar el servicio; si falla, no se despliega la nueva revisión. No hay migración inversa automática.
 
 Este pipeline permanece en borrador: faltan configuración GCP, secretos e identidades, aprobación de esquema y pruebas reales de despliegue. Las migraciones deben ser compatibles con la versión anterior que sigue atendiendo tráfico (expand/contract).
+
+## Actualizar un checkout del borrador anterior
+
+Ejecuta `make migrate` después de actualizar tu rama. Las migraciones conservan filas existentes y convierten `validation_mode=DECLARATIVE_BUTTON` a `validation_type=NONE`; `PHOTO` permanece igual. La FK física de Mission pasa a `action_master_id` y la relación Python sigue llamándose `action`. No borres el volumen local para actualizar el esquema.
+
+El comando `db_smoke` verifica conectividad, migraciones y lecturas ORM dentro de una transacción de solo lectura. Consulta [la guía del comando](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-smoke.md). La validación desde Cloud Run y la aplicación del esquema a Neon siguen pendientes.
