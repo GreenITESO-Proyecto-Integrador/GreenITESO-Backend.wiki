@@ -11,7 +11,12 @@ git clone https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend.g
 cd GreenITESO-Backend
 git checkout feat/database-developer-experience
 cp .env.example .env
-make up
+make compose-up
+```
+
+Conserva esa terminal abierta. En otra terminal, desde el mismo repositorio:
+
+```bash
 make migrate
 make test
 ```
