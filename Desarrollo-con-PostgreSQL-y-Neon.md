@@ -1,0 +1,43 @@
+# Desarrollo con PostgreSQL y Neon
+
+Estado al 2026-09-11: implementación local en [PR29](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/29), todavía sin fusionar. Los comandos siguientes corresponden a esa rama. El esquema de dominio está separado en [PR31, borrador](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/31).
+
+## Primera vez
+
+Cada integrante utiliza PostgreSQL18 local en Docker. No necesita cuenta Neon, credenciales compartidas ni acceso a producción para programar o ejecutar pruebas.
+
+```bash
+git clone https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend.git
+cd GreenITESO-Backend
+git checkout feat/database-developer-experience
+cp .env.example .env
+make up
+make migrate
+make test
+```
+
+Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o binario `docker-compose`), Git y Make. Cambia APP_PORT/POSTGRES_PORT en `.env` si esos puertos están ocupados. El scaffold de PR29 aún no incluye el modelo de negocio, login ni catálogo; no interpretar el servidor base como producto completo.
+
+[Guía completa, comandos y solución de problemas](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/feat/database-developer-experience/docs/database-development.md).
+
+## Ambientes y conexiones
+
+- Local/CI: PostgreSQL18 desechable, sin secretos cloud.
+- Dev desplegado, staging y production: ramas Neon separadas. El runtime usa URL pooled con rol app; las migraciones usan URL directa con rol migrador.
+- Settings requieren `DJANGO_ENV`, `DJANGO_DEPLOYED`, `DJANGO_CONNECTION_ROLE`, clave Django, hosts y URL. Fallan al inicio si falta configuración.
+- La zona horaria es America/Mexico_City y los timestamps son conscientes de zona. El comportamiento del límite diario está pendiente de ratificar P10 e implementar el servicio.
+
+## Al cambiar un modelo
+
+1. Coordina ownership: E2 accounts (usuario/perfil/clanes), E1 actions (catálogo/registros/contribuciones), E3 campaigns.
+2. Genera y revisa la migración en tu rama local; incluye archivo de migración en el mismo PR que el modelo.
+3. Aplica localmente y ejecuta tests PostgreSQL y `make makemigrations-check`.
+4. Si aparecen dos hojas compatibles, revisa ambas y agrega una migración merge. No borres/re-escribas migraciones ya aplicadas ni uses `--fake` para ocultar el problema.
+
+[Ensayo reproducible de conflicto y resolución](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/feat/database-developer-experience/docs/migration-conflict-rehearsal.md): probado con PostgreSQL18; ambas columnas y migraciones de datos sobreviven al merge. La comunicación de este flujo a los tres equipos sigue pendiente.
+
+## Qué hará CI/CD
+
+CI valida modelos/migraciones y pruebas contra PostgreSQL18. El [pipeline propuesto en PR30](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/30) construye en dev y promueve el mismo digest a staging/production. Un Cloud Run Job aplica las migraciones antes de actualizar el servicio; si falla, no se despliega la nueva revisión. No hay migración inversa automática.
+
+Este pipeline permanece en borrador: faltan configuración GCP, secretos e identidades, aprobación de esquema y pruebas reales de despliegue. Las migraciones deben ser compatibles con la versión anterior que sigue atendiendo tráfico (expand/contract).
