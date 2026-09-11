@@ -1,6 +1,6 @@
 # Desarrollo con PostgreSQL y Neon
 
-Estado al 2026-09-11: implementación local en [PR29](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/29), todavía sin fusionar. Los comandos siguientes corresponden a esa rama. El esquema de dominio está separado en [PR31, borrador](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/31).
+Estado al 2026-09-11: implementación local en [PR29](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/29), fusionada en `dev`. Los comandos siguientes corresponden a `dev`. El esquema de dominio está separado en [PR31, borrador](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/31).
 
 ## Primera vez
 
@@ -9,7 +9,7 @@ Cada integrante utiliza PostgreSQL18 local en Docker. No necesita cuenta Neon, c
 ```bash
 git clone https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend.git
 cd GreenITESO-Backend
-git checkout feat/database-developer-experience
+git checkout dev
 cp .env.example .env
 make compose-up
 ```
@@ -23,7 +23,7 @@ make test
 
 Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o binario `docker-compose`), Git y Make. Cambia APP_PORT/POSTGRES_PORT en `.env` si esos puertos están ocupados. El scaffold de PR29 aún no incluye el modelo de negocio, login ni catálogo; no interpretar el servidor base como producto completo.
 
-[Guía completa, comandos y solución de problemas](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/feat/database-developer-experience/docs/database-development.md).
+[Guía completa, comandos y solución de problemas](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-development.md).
 
 ## Ambientes y conexiones
 
@@ -39,7 +39,7 @@ Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o bin
 3. Aplica localmente y ejecuta tests PostgreSQL y `make makemigrations-check`.
 4. Si aparecen dos hojas compatibles, revisa ambas y agrega una migración merge. No borres/re-escribas migraciones ya aplicadas ni uses `--fake` para ocultar el problema.
 
-[Ensayo reproducible de conflicto y resolución](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/feat/database-developer-experience/docs/migration-conflict-rehearsal.md): probado con PostgreSQL18; ambas columnas y migraciones de datos sobreviven al merge. La comunicación de este flujo a los tres equipos sigue pendiente.
+[Ensayo reproducible de conflicto y resolución](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/migration-conflict-rehearsal.md): probado con PostgreSQL18; ambas columnas y migraciones de datos sobreviven al merge. La comunicación de este flujo a los tres equipos sigue pendiente.
 
 ## Qué hará CI/CD
 
