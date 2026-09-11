@@ -45,10 +45,25 @@ Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o bin
 
 CI valida modelos/migraciones y pruebas contra PostgreSQL18. El [pipeline propuesto en PR30](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/30) construye en dev y promueve el mismo digest a staging/production. Un Cloud Run Job aplica las migraciones antes de actualizar el servicio; si falla, no se despliega la nueva revisión. No hay migración inversa automática.
 
-Este pipeline permanece en borrador: faltan configuración GCP, secretos e identidades, aprobación de esquema y pruebas reales de despliegue. Las migraciones deben ser compatibles con la versión anterior que sigue atendiendo tráfico (expand/contract).
+Este pipeline permanece en borrador: faltan configuración GCP, secretos e identidades y pruebas reales de despliegue. El esquema del diagrama 9 ya fue aprobado por Fernando. Las migraciones deben ser compatibles con la versión anterior que sigue atendiendo tráfico (expand/contract).
 
 ## Actualizar un checkout del borrador anterior
 
 Ejecuta `make migrate` después de actualizar tu rama. Las migraciones conservan filas existentes y convierten `validation_mode=DECLARATIVE_BUTTON` a `validation_type=NONE`; `PHOTO` permanece igual. La FK física de Mission pasa a `action_master_id` y la relación Python sigue llamándose `action`. No borres el volumen local para actualizar el esquema.
 
-El comando `db_smoke` verifica conectividad, migraciones y lecturas ORM dentro de una transacción de solo lectura. Consulta [la guía del comando](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-smoke.md). La validación desde Cloud Run y la aplicación del esquema a Neon siguen pendientes.
+El comando `db_smoke` verifica conectividad, migraciones y lecturas ORM dentro de una transacción de solo lectura. Consulta [la guía del comando](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-smoke.md). El núcleo ya está aplicado en Neon dev/staging: 21 tablas y 28 migraciones en cada rama, sin migraciones pendientes, db_smoke correcto con rol app pooled y grants verificados después de migrar. Se ejecutó desde contenedores locales; Cloud Run y production siguen pendientes. [Evidencia del bootstrap](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Infra/blob/main/docs/evidence/neon-schema-2026-09-11.md).
+
+
+## Despliegues mientras GCP está pendiente
+
+[PR35](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/35)
+está fusionado: los despliegues automáticos se omiten mientras
+`CLOUD_DEPLOYMENT_ENABLED` no sea `true`; los tests y linters siguen ejecutándose.
+Activar la variable requiere primero completar la configuración GCP y revisar
+el pipeline de PR30. El guard de configuración sigue protegiendo un despliegue
+habilitado pero incompleto.
+
+Se verificaron GitHub Environments `dev`, `staging` y `production` (además de
+`copilot`, que no es un ambiente de la aplicación). `preprod` existe como rama
+Git con workflow legacy; no hay un cuarto GitHub Environment preprod configurado.
+No se provisionó una cuarta rama Neon por ese nombre.
