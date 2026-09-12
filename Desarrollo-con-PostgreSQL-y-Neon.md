@@ -51,7 +51,7 @@ Este pipeline permanece en borrador: faltan configuración GCP, secretos e ident
 
 Ejecuta `make migrate` después de actualizar tu rama. Las migraciones conservan filas existentes y convierten `validation_mode=DECLARATIVE_BUTTON` a `validation_type=NONE`; `PHOTO` permanece igual. La FK física de Mission pasa a `action_master_id` y la relación Python sigue llamándose `action`. No borres el volumen local para actualizar el esquema.
 
-El comando `db_smoke` verifica conectividad, migraciones y lecturas ORM dentro de una transacción de solo lectura. Consulta [la guía del comando](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-smoke.md). El núcleo ya está aplicado en Neon dev/staging: 21 tablas y 28 migraciones en cada rama, sin migraciones pendientes, db_smoke correcto con rol app pooled y grants verificados después de migrar. Se ejecutó desde contenedores locales; Cloud Run y production siguen pendientes. [Evidencia del bootstrap](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Infra/blob/main/docs/evidence/neon-schema-2026-09-11.md).
+El comando `db_smoke` verifica conectividad, migraciones y lecturas ORM dentro de una transacción de solo lectura. Consulta [la guía del comando](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-smoke.md). El núcleo ya está aplicado en Neon dev/staging: 21 tablas y 31 migraciones en cada rama, sin migraciones pendientes, db_smoke correcto con rol app pooled y grants verificados después de migrar. Se ejecutó desde contenedores locales; Cloud Run y production siguen pendientes. [Evidencia del bootstrap](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Infra/blob/main/neon-db/docs/evidence/neon-schema-2026-09-11.md).
 
 
 ## Despliegues mientras GCP está pendiente
@@ -67,3 +67,22 @@ Se verificaron GitHub Environments `dev`, `staging` y `production` (además de
 `copilot`, que no es un ambiente de la aplicación). `preprod` existe como rama
 Git con workflow legacy; no hay un cuarto GitHub Environment preprod configurado.
 No se provisionó una cuarta rama Neon por ese nombre.
+
+
+## Convención de nombres de tablas
+
+[PR46](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/46)
+está fusionado en `dev`: todas las tablas de dominio siguen
+`<app>_<entidad_en_snake_case>`, por ejemplo `accounts_user_profile`,
+`actions_action_log` y `campaigns_user_mission_progress`.
+[Mapa completo](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-development.md#nombres-canónicos-de-tablas).
+
+Después de actualizar tu checkout, ejecuta `make migrate`. Las migraciones
+renombran las tablas existentes conservando filas y relaciones; no borres el
+volumen ni recrees la base. El código anterior no es compatible con una base
+ya renombrada: actualiza código y migraciones juntos. Las tablas internas de
+Django y las relaciones automáticas de permisos mantienen sus nombres.
+
+Renombres aplicados y verificados en Neon dev/staging, conservando las mismas
+21 tablas y sus permisos; ahora hay 31 migraciones por ambiente.
+[Evidencia](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Infra/blob/main/neon-db/docs/evidence/domain-table-names-2026-09-12.md).
