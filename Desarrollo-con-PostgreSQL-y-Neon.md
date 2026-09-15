@@ -14,33 +14,81 @@ corrige la limpieza de las pruebas de migraciones para que agregar un campo
 nuevo no deje el esquema de pruebas en una versión antigua. Actualiza `dev`
 antes de empezar; el recorrido no necesita parches locales adicionales.
 
+## Preparar Mac, Linux o Windows
+
+Los comandos de esta guía son los mismos en los tres sistemas; cambia la preparación:
+
+| Sistema | Preparación |
+| --- | --- |
+| **macOS** | Usa Terminal. Instala Git y Make (disponibles con las herramientas de línea de comandos de Xcode: `xcode-select --install`) y abre Docker Desktop. |
+| **Linux** | Usa tu terminal. Instala Git, Make y Docker Engine con el plugin Docker Compose, o Docker Desktop. Tu usuario debe poder ejecutar `docker info`. |
+| **Windows** | Usa una terminal de **WSL 2** con Git y Make instalados dentro de WSL. Abre Docker Desktop y activa la integración con esa distribución. Ejecuta los comandos dentro de WSL. |
+
+Comprueba antes de clonar:
+
+```sh
+git --version
+make --version
+docker compose version
+docker info
+```
+
+Si `docker info` falla, inicia Docker y revisa su integración/permisos antes de continuar. Si sólo tienes el binario `docker-compose`, comprueba `docker-compose version` y úsalo en lugar de `docker compose` en los comandos explícitos. Los targets `make` detectan ambos.
+
+No necesitas instalar Python ni PostgreSQL en tu computadora: corren en contenedores. Tampoco necesitas cuenta, API key ni credenciales de Neon para desarrollar localmente. La primera construcción necesita Internet para descargar imágenes y dependencias.
+
+El recorrido completo se validó en **macOS con contenedores Linux**. No se ejecutó una prueba completa en Windows/WSL2 ni en un host Linux; esto no equivale a una validación en los tres sistemas.
+
 ## Primera vez
 
-Cada integrante utiliza PostgreSQL18 local en Docker. No necesita cuenta Neon, credenciales compartidas ni acceso a producción para programar o ejecutar pruebas.
+Cada integrante utiliza PostgreSQL 18 local en Docker, con datos independientes de los ambientes compartidos.
 
-```bash
-git clone https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend.git
+```sh
+git clone -b dev https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend.git
 cd GreenITESO-Backend
-git checkout dev
-cp .env.example .env
+make init-local
+```
+
+`make init-local` crea `.env` si no existe y conserva una configuración previa. **Antes de arrancar**, revisa los puertos en `.env`: si 8000 o 5432 están ocupados, cambia `APP_PORT` y/o `POSTGRES_PORT` por puertos libres (por ejemplo, 18480 y 15492).
+
+```sh
 make compose-up
 ```
 
-Conserva esa terminal abierta. En otra terminal, desde el mismo repositorio:
+Conserva esa terminal abierta. En otra terminal, entra al mismo repositorio:
 
-```bash
+```sh
 make migrate
+make db-smoke
 make test
 ```
 
-Requisitos: Docker en ejecución y Docker Compose (plugin `docker compose` o binario `docker-compose`), Git y Make. Cambia APP_PORT/POSTGRES_PORT en `.env` si esos puertos están ocupados. `dev` incluye las tablas del núcleo de dominio. Aún faltan los servicios de negocio y login; el catálogo de demostración permanece en PR33 como borrador local. No interpretar el servidor base como producto completo.
+Espera `DB_SMOKE OK`. En el ensayo documentado pasaron 28 pruebas; el número puede crecer. `ssl_cliente: inactivo` es esperado en esta base local. El servidor base todavía no incluye el producto completo, login ni un catálogo precargado.
 
-[Guía completa, comandos y solución de problemas](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-development.md).
+## Al volver a trabajar
+
+Inicia Docker y ejecuta `make compose-up` desde el repositorio. Después de actualizar tu rama con los cambios del equipo, ejecuta `make migrate` desde una segunda terminal y comprueba `make db-smoke` y `make test`.
+
+Para detener los servicios:
+
+```sh
+make compose-down
+```
+
+Los datos permanecen en el volumen local. No uses `down -v` ni borres el volumen para actualizar el esquema.
+
+## Seguir el video y practicar
+
+El video breve a **1.5×** contiene el mismo recorrido validado, con audio y subtítulos acelerados juntos. Puedes pausarlo y copiar los comandos del [recorrido completo](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-walkthrough.md): incluye la categoría de ejemplo, el cambio de modelo, la migración, la consulta y cómo cerrar el ejercicio sin dejar modelo y base descoordinados. El archivo de video se comparte por separado; no está alojado en esta wiki.
+
+El ejemplo es local: no envíes su campo `display_order` como cambio aprobado del esquema. La guía explica cómo conservar el ejercicio completo o revertirlo de forma segura.
+
+[Más detalles y solución de problemas](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-development.md).
 
 ## Ambientes y conexiones
 
 - Local/CI: PostgreSQL18 desechable, sin secretos cloud.
-- Dev desplegado, staging y production: ramas Neon separadas. El runtime usa URL pooled con rol app; las migraciones usan URL directa con rol migrador.
+- Neon tiene ramas dev, staging y production separadas; esto no significa que los servicios cloud estén desplegados. El runtime usa URL pooled con rol app; las migraciones usan URL directa con rol migrador.
 - Settings requieren `DJANGO_ENV`, `DJANGO_DEPLOYED`, `DJANGO_CONNECTION_ROLE`, clave Django, hosts y URL. Fallan al inicio si falta configuración.
 - La zona horaria es America/Mexico_City y los timestamps son conscientes de zona. El comportamiento del límite diario está pendiente de ratificar P10 e implementar el servicio.
 
@@ -114,7 +162,7 @@ El ensayo del [recorrido](https://github.com/GreenITESO-Proyecto-Integrador/Gree
 desde clon público y base nueva pasó 28 tests antes del cambio de ejemplo,
 después de migrarlo y después de revertirlo. La fila sintética se conservó.
 La guía incluye los comandos de seed/consulta y el cierre seguro del ejercicio.
-Windows/WSL2 no se ensayó directamente: la ejecución verificada fue macOS con
+Windows/WSL2 y un host Linux no se ensayaron directamente: la ejecución verificada fue macOS con
 contenedores Linux. Los recuentos y tiempos son una referencia de esta revisión.
 
 Para empezar a programar, clona `dev`. No existe una rama Git `staging`; la rama
