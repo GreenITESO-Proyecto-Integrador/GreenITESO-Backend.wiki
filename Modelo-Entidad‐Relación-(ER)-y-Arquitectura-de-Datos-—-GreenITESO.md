@@ -44,6 +44,7 @@ Extensión del usuario para métricas acumuladas, rachas y selecciones activas.
 - `institutional_clan_id` (FK `Clan`, Nullable, OnDelete: SET_NULL): Clan obligatorio según carrera/departamento (ej. *Ingeniería de Software*).
 - `active_private_clan_id` (FK `Clan`, Nullable, OnDelete: SET_NULL): Clan privado activo seleccionado para recibir puntos de registros libres fuera de campaña (`BR-03`).
 - `total_points` (BigInteger, Default: 0): Puntos individuales acumulados históricamente.
+- `available_points` (BigInteger, Default: 0): Representa el saldo actual que el usuario puede gastar. Aumenta junto con total_points al hacer una acción, pero este sí disminuye al canjear recompensas.
 - `current_streak` (Integer, Default: 0): Días consecutivos registrando al menos 1 acción sustentable.
 - `last_action_date` (Date, Nullable): Última fecha en que el usuario registró una acción para cómputo de racha.
 
