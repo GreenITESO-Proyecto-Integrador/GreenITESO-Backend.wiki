@@ -63,7 +63,7 @@ Este pipeline permanece en borrador: faltan configuración GCP, secretos e ident
 
 Ejecuta `make migrate` después de actualizar tu rama. Las migraciones conservan filas existentes y convierten `validation_mode=DECLARATIVE_BUTTON` a `validation_type=NONE`; `PHOTO` permanece igual. La FK física de Mission pasa a `action_master_id` y la relación Python sigue llamándose `action`. No borres el volumen local para actualizar el esquema.
 
-El comando `db_smoke` verifica conectividad, migraciones y lecturas ORM dentro de una transacción de solo lectura. Consulta [la guía del comando](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-smoke.md). El núcleo ya está aplicado en Neon dev/staging: 21 tablas y 31 migraciones en cada rama, sin migraciones pendientes, db_smoke correcto con rol app pooled y grants verificados después de migrar. Se ejecutó desde contenedores locales; Cloud Run y production siguen pendientes. [Evidencia del bootstrap](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Infra/blob/main/neon-db/docs/evidence/neon-schema-2026-09-11.md).
+El comando `db_smoke` verifica conectividad, migraciones y lecturas ORM dentro de una transacción de solo lectura. Consulta [la guía del comando](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-smoke.md). La evidencia publicada del 2026-09-12 registró en Neon dev/staging 21 tablas y 31 migraciones por rama, sin migraciones pendientes, db_smoke correcto con rol app pooled y grants verificados después de migrar. No se repitió la verificación SQL en la revisión de onboarding del 2026-09-14. Se ejecutó desde contenedores locales; Cloud Run y production siguen pendientes. [Evidencia del bootstrap](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Infra/blob/main/neon-db/docs/evidence/neon-schema-2026-09-11.md).
 
 
 ## Despliegues mientras GCP está pendiente
@@ -75,10 +75,11 @@ Activar la variable requiere primero completar la configuración GCP y revisar
 el pipeline de PR30. El guard de configuración sigue protegiendo un despliegue
 habilitado pero incompleto.
 
-Se verificaron GitHub Environments `dev`, `staging` y `production` (además de
-`copilot`, que no es un ambiente de la aplicación). `preprod` existe como rama
-Git con workflow legacy; no hay un cuarto GitHub Environment preprod configurado.
-No se provisionó una cuarta rama Neon por ese nombre.
+El 2026-09-14 la API lista GitHub Environments `dev`, `preprod`, `staging` y
+`production` (además de `copilot`, herramienta). `preprod` existe también como
+rama Git con workflow legacy. El listado Neon CLI confirma sólo `dev`, `staging`
+y `production`: no hay rama Neon preprod. Un Environment de GitHub no demuestra
+que exista un despliegue GCP. Hay que alinear callers y destinos antes de activar CD.
 
 
 ## Convención de nombres de tablas
@@ -95,6 +96,28 @@ volumen ni recrees la base. El código anterior no es compatible con una base
 ya renombrada: actualiza código y migraciones juntos. Las tablas internas de
 Django y las relaciones automáticas de permisos mantienen sus nombres.
 
-Renombres aplicados y verificados en Neon dev/staging, conservando las mismas
-21 tablas y sus permisos; ahora hay 31 migraciones por ambiente.
+La evidencia publicada del 2026-09-12 registró los renombres aplicados en Neon
+dev/staging, conservando 21 tablas y sus permisos, con 31 migraciones por
+ambiente. Es evidencia fechada; no una nueva consulta SQL del estado cloud actual.
 [Evidencia](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Infra/blob/main/neon-db/docs/evidence/domain-table-names-2026-09-12.md).
+
+
+## Preparación para clase — 2026-09-14
+
+La corrección de tests y guía de PR47/48 están en `dev` y fueron promovidas a
+`preprod` por [PR49](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/49).
+Ambas ramas tienen el mismo contenido de archivos. Los tests y linters del
+[merge en preprod](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/actions/runs/34929441282)
+pasaron; el deploy se omitió por la configuración opt-in.
+
+El ensayo del [recorrido](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-walkthrough.md)
+desde clon público y base nueva pasó 28 tests antes del cambio de ejemplo,
+después de migrarlo y después de revertirlo. La fila sintética se conservó.
+La guía incluye los comandos de seed/consulta y el cierre seguro del ejercicio.
+Windows/WSL2 no se ensayó directamente: la ejecución verificada fue macOS con
+contenedores Linux. Los recuentos y tiempos son una referencia de esta revisión.
+
+Para empezar a programar, clona `dev`. No existe una rama Git `staging`; la rama
+Neon staging es independiente de Git. No se aplicaron migraciones cloud ni se
+habilitó GCP para preparar el video. El seed oficial, la recuperación y el
+pipeline de despliegue siguen separados del ejercicio local.
