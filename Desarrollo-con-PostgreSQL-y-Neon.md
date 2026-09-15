@@ -2,6 +2,18 @@
 
 Estado al 2026-09-11: implementación local en [PR29](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/29), fusionada en `dev`. Los comandos siguientes corresponden a `dev`. El núcleo del esquema aprobado ([PR31](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/31)) y el smoke check de solo lectura ([PR32](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/32)) también están fusionados en `dev`.
 
+## Recorrido para clase
+
+El [recorrido reproducible, con todos los comandos](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/blob/dev/docs/database-walkthrough.md)
+cubre arranque local, creación de una categoría sintética, cambio de modelo,
+migración, consulta, pruebas y detención de servicios conservando los datos.
+Usa una copia local; el campo de ejemplo no es un cambio aprobado del esquema.
+
+[PR47](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/47)
+corrige la limpieza de las pruebas de migraciones para que agregar un campo
+nuevo no deje el esquema de pruebas en una versión antigua. Actualiza `dev`
+antes de empezar; el recorrido no necesita parches locales adicionales.
+
 ## Primera vez
 
 Cada integrante utiliza PostgreSQL18 local en Docker. No necesita cuenta Neon, credenciales compartidas ni acceso a producción para programar o ejecutar pruebas.
