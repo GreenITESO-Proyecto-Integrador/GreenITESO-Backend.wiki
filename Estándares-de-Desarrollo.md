@@ -89,11 +89,8 @@ y recortar una imagen de perfil desde la pantalla de Perfil.
 
 **Herramientas recomendadas para automatizar el cumplimiento:**
 
-- `black` → formateo automático (línea máx. 88 caracteres).
-- `isort` → orden de imports.
-- `flake8` o `ruff` → linting (detecta violaciones de PEP 8 no cubiertas por black).
-- `mypy` → verificación de tipos estáticos.
-- Configurar todo en **pre-commit hooks** para que corra antes de cada commit.
+- `ruff` → formateo, linting y orden de imports en una sola herramienta (reemplaza a `black`, `isort` y `flake8`; regla `I` de `ruff.lint.select` cubre isort).
+- Verificación de tipos estáticos: hoy se exige vía la regla `ANN` (flake8-annotations) de ruff. Adoptar `mypy` como chequeo estático real queda como **meta pendiente a futuro**, no está vigente.
 
 ### 2.2 Reglas de nombres (naming conventions)
 
@@ -172,7 +169,7 @@ class UserProfileSchema(BaseModel):
 
 - [ ] Rama nombrada según convención (`feature/id-nombre`, `bugfix/id-nombre`, etc.)
 - [ ] Commits siguen el formato `id-del-ticket: resumen` + descripción
-- [ ] Código pasa `black`, `isort`, `flake8`/`ruff` y `eslint`/`prettier`
+- [ ] Código pasa `ruff check app/`, `ruff format --check app/` y `make test` (backend); `eslint`/`prettier` en frontend
 - [ ] Funciones públicas tienen docstrings/JSDoc
 - [ ] Archivo tiene docstring de encabezado (descripción, equipo, última modificación)
 - [ ] Type hints en el código Python nuevo
