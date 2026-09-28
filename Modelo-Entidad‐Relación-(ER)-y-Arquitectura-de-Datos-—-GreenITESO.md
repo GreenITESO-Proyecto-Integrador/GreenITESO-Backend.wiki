@@ -6,7 +6,7 @@
 
 **Stack Backend:** Python / Django REST Framework (Django ORM) | Base de Datos: PostgreSQL
 
-**Estatus:** Versión 2.3 — Sincronización Total con SRS v2.7 (Roles Globales `User.role` vs. Roles Contextuales `ClanMembership.role` y Roadmap de 16 Semanas)
+**Estatus:** Versión 2.4 — Flujo de aprobación de campañas globales (`approval_status`), unicidad de acción por campaña en misiones y alineación del Módulo 3 con la implementación (Django ORM)
 
 ## 1. Visión General de Arquitectura de Datos
 
@@ -150,49 +150,72 @@ Relación entre usuarios y las insignias obtenidas.
 
 #### `Campaign` (Campañas de Sustentabilidad)
 
-Iniciativas temporales que agrupan misiones.
+Iniciativas temporales que agrupan misiones. Las campañas globales pueden ser creadas directamente por el Admin o **propuestas por usuarios** y sujetas a aprobación (`FR-CAMP-03`).
 
-- `id` (PK, BigAutoField): Identificador de campaña.
+- `id` (PK, UUID): Identificador de campaña.
 - `title` (VarChar 150): Nombre de la campaña.
-- `description` (Text): Detalles y bases.
-- `type` (Enum/VarChar 20, Not Null): Tipo: `GLOBAL` o `PRIVATE_CLAN`.
-- `status` (Enum/VarChar 20, Default: `PROMOTION`): Ciclo de vida: `PROMOTION`, `IN_PROGRESS`, `FINISHED`.
-- `created_by_id` (FK `User`, OnDelete: CASCADE): Usuario creador (Admin global `User.role == 'ADMIN'` si es global, o Líder de Clan si `ClanMembership.role == 'LEADER'`).
-- `target_clan_id` (FK `Clan`, Nullable, OnDelete: CASCADE): Clan propietario si es una campaña privada.
+- `description` (Text, Blank): Detalles y bases.
+- `scope` (Enum/VarChar 10, Not Null): Alcance: `GLOBAL` o `PRIVATE`.
+- `status` (Enum/VarChar 20, Default: `PROMOTION`): Ciclo de vida: `PROMOTION`, `IN_PROGRESS`, `FINISHED`. **Solo lectura en la API**; se deriva de `start_date`/`end_date` (`FR-CAMP-05`).
+- `creator_id` (FK `User`, OnDelete: PROTECT): Usuario creador o proponente.
+- `target_clan_id` (FK `Clan`, Nullable, OnDelete: PROTECT): Clan objetivo si `scope = PRIVATE`. Puede ser un clan `PRIVATE` (gestionado por su `LEADER`) o `INSTITUTIONAL` (gestionado exclusivamente por `ADMIN`).
 - `start_date` (DateTime): Inicio oficial de la campaña (`En Progreso`).
 - `end_date` (DateTime): Cierre y congelamiento de marcadores (`Finalizada`).
+- `podium_snapshot` (JSON, Nullable): Fotografía de resultados al cierre de la campaña.
+- `approval_status` (Enum/VarChar 10, Default: `APPROVED`): Estado de revisión: `PENDING`, `APPROVED`, `REJECTED`.
+- `reviewed_by_id` (FK `User`, Nullable, OnDelete: PROTECT): Admin que aprobó o rechazó la propuesta.
+- `reviewed_at` (DateTime, Nullable): Fecha de la revisión.
+- `rejection_reason` (Text, Blank): Motivo obligatorio cuando la propuesta es rechazada.
 - `created_at` (DateTime): Fecha de publicación.
+- *Restricciones (CheckConstraint):*
+    - `campaign_end_after_start`: `end_date > start_date`.
+    - `campaign_scope_valid`: `scope ∈ {GLOBAL, PRIVATE}`.
+    - `campaign_scope_target_clan_consistent`: `GLOBAL` ⇒ `target_clan_id IS NULL`; `PRIVATE` ⇒ `target_clan_id IS NOT NULL`.
+    - `campaign_status_valid`: `status ∈ {PROMOTION, IN_PROGRESS, FINISHED}`.
+    - `campaign_approval_status_valid`: `approval_status ∈ {PENDING, APPROVED, REJECTED}`.
+    - `campaign_private_always_approved`: una campaña `PRIVATE` siempre está `APPROVED` (`BR-06`).
+    - `campaign_rejection_has_reason`: si `approval_status = REJECTED`, `rejection_reason` no puede estar vacío.
+- *Reglas de negocio del flujo de aprobación:*
+    - Una propuesta nace como `approval_status = PENDING`, `scope = GLOBAL`.
+    - Mientras está `PENDING` **no avanza de estado** (el cómputo automático de `status` la ignora) y **no es visible** fuera de los endpoints de revisión del Admin; tampoco admite inscripciones.
+    - Solo se revisan propuestas `PENDING`. No se puede aprobar una propuesta cuyo `end_date` ya pasó. Al aprobarse, `status` se recalcula según la fecha actual.
+    - Las campañas creadas directamente por el Admin o por un Líder de Clan nacen `APPROVED`.
 
-#### `MissionCampaign` (Misiones de Campaña)
+#### `Mission` (Misiones de Campaña)
 
-Estructura que requiere completar una acción $N$ veces dentro de una campaña.
+Estructura que requiere completar una acción del catálogo maestro $N$ veces dentro de una campaña (`FR-CAMP-01`).
 
-- `id` (PK, BigAutoField): Identificador de misión.
-- `campaign_id` (FK `Campaign`, OnDelete: CASCADE): Campaña contenedora.
-- `action_id` (FK `ActionMaster`, OnDelete: PROTECT): Acción base requerida.
-- `target_count` (Integer, Not Null, Min: 1): Meta de repeticiones de la acción $N$.
+- `id` (PK, UUID): Identificador de misión.
+- `campaign_id` (FK `Campaign`, OnDelete: PROTECT): Campaña contenedora.
+- `action_master_id` (FK `ActionMaster`, OnDelete: PROTECT): Acción base requerida.
+- `target_count` (PositiveInteger, Not Null, Min: 1): Meta de repeticiones de la acción $N$.
+- *Restricciones:*
+    - `mission_target_positive`: `target_count > 0`.
+    - `mission_campaign_action_unique`: Unique Constraint (`campaign_id`, `action_master_id`). **Una misma acción no puede aparecer en más de una misión dentro de la misma campaña.**
+- *Reglas:* las misiones solo pueden agregarse mientras la campaña está en `PROMOTION` y por quien gestiona la campaña.
 
 #### `CampaignParticipant` (Inscripciones a Campañas)
 
 Registro de usuarios participantes en una campaña determinada.
 
-- `id` (PK, BigAutoField): Identificador de participación.
-- `campaign_id` (FK `Campaign`, OnDelete: CASCADE): Campaña.
-- `user_id` (FK `User`, OnDelete: CASCADE): Usuario inscrito.
+- `id` (PK, UUID): Identificador de participación.
+- `campaign_id` (FK `Campaign`, OnDelete: PROTECT): Campaña.
+- `user_id` (FK `User`, OnDelete: PROTECT): Usuario inscrito.
 - `joined_at` (DateTime): Fecha de inscripción.
-- *Restricción de Unicidad:* Unique Constraint (`campaign_id`, `user_id`).
+- *Restricción de Unicidad:* `campaign_participant_unique` (`campaign_id`, `user_id`).
+- *Reglas:* la inscripción solo es posible en campañas `APPROVED` en estado `PROMOTION`; en campañas `PRIVATE` se requiere pertenecer al clan objetivo.
 
 #### `UserMissionProgress` (Progreso Individual en Misiones)
 
-Seguimiento del avance $N$ de un usuario en cada misión de campaña.
+Seguimiento del avance $N$ de un usuario en cada misión de campaña. El avance se **deriva** de las contribuciones de `ActionLog` no rechazadas (no se captura manualmente).
 
-- `id` (PK, BigAutoField): Identificador de progreso.
-- `user_id` (FK `User`, OnDelete: CASCADE): Usuario en progreso.
-- `mission_id` (FK `Mission`, OnDelete: CASCADE): Misión en seguimiento.
-- `current_count` (Integer, Default: 0): Acumulado actual de repeticiones ejecutadas.
+- `id` (PK, UUID): Identificador de progreso.
+- `user_id` (FK `User`, OnDelete: PROTECT): Usuario en progreso.
+- `mission_id` (FK `Mission`, OnDelete: PROTECT): Misión en seguimiento.
+- `current_count` (PositiveInteger, Default: 0): Acumulado actual, limitado a `target_count`.
 - `is_completed` (Boolean, Default: False): Bandera de cumplimiento de meta.
-- `updated_at` (DateTime): Última actualización automática por `BR-09`.
-- *Restricción de Unicidad:* Unique Constraint (`user_id`, `mission_id`).
+- `updated_at` (DateTime): Última actualización automática.
+- *Restricción de Unicidad:* `user_mission_progress_unique` (`user_id`, `mission_id`).
 
 #### `Post` (Publicaciones del Feed Social)
 
@@ -244,7 +267,7 @@ Cuando un Administrador cambia el `validation_status` de un `ActionLog` a `REJEC
 
 - `ActionLog(user_id, created_at)`: Optimiza la validación del límite diario (`BR-05`).
 - `UserMissionProgress(user_id, mission_id)`: Agiliza la actualización automática de avance (`BR-09`).
-- `Campaign(status, start_date, end_date)`: Acelera las consultas de campañas activas en Dashboards.
+- `Campaign(status, start_date, end_date)` — `campaign_window_idx`: Acelera las consultas de campañas activas y la transición automática de estados.
 
 ## 4. Diagrama Entidad-Relación Conceptual (Sintaxis Mermaid)
 
