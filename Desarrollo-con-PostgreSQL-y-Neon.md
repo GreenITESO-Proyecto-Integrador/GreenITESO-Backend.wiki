@@ -1,5 +1,7 @@
 # Desarrollo con PostgreSQL y Neon
 
+
+**Datos mock — actualización 2026-10-02:** [Datos de prueba locales y login mock](Datos-de-prueba-locales) explica el login ya fusionado y el ejemplo mínimo local. El paquete demo #33 sigue sin fusionar.
 Estado al 2026-09-11: implementación local en [PR29](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/29), fusionada en `dev`. Los comandos siguientes corresponden a `dev`. El núcleo del esquema aprobado ([PR31](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/31)) y el smoke check de solo lectura ([PR32](https://github.com/GreenITESO-Proyecto-Integrador/GreenITESO-Backend/pull/32)) también están fusionados en `dev`.
 
 ## Recorrido para clase
